@@ -1,27 +1,21 @@
 """Application service for running a complete research request."""
-from urllib.parse import urlparse
-
 from ai_core.graph.research_graph import build_research_graph
+from ai_core.tools.url_validation import is_public_http_url
 
 # Compile once and reuse the graph between API requests.
 graph = build_research_graph()
 
 
 def _normalize_sources(sources: list[str] | None, limit: int = 8) -> list[str]:
-    """Keep only unique HTTP(S) source URLs and reject local hostnames."""
+    """Keep unique HTTP(S) URLs that resolve exclusively to public IPs."""
     normalized = []
     seen = set()
     for raw_url in sources or []:
         url = (raw_url or "").strip()
-        parsed = urlparse(url)
-        host = (parsed.hostname or "").lower()
-        if parsed.scheme not in {"http", "https"} or not host:
+        if not is_public_http_url(url) or url in seen:
             continue
-        if host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".localhost"):
-            continue
-        if url not in seen:
-            seen.add(url)
-            normalized.append(url)
+        seen.add(url)
+        normalized.append(url)
         if len(normalized) >= limit:
             break
     return normalized
