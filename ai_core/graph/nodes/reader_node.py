@@ -1,22 +1,22 @@
-# ai_core/graph/nodes/reader_node.py
-
 from ai_core.graph.state import ResearchState
 
 
 def reader_node(state: ResearchState):
     from ai_core.agents.reader import read_sources
 
-    notes = read_sources(
-        state["search_results"],
-        state["current_subtask"]
-    )
+    current = state["current_subtask"]
+    notes = read_sources(state.get("search_results", []), current)
 
-    # Initialize notes if not present
-    if "notes" not in state:
-        state["notes"] = []
+    state.setdefault("notes", [])
+    existing = {
+        (note.get("subtask"), note.get("source"))
+        for note in state["notes"]
+    }
 
-    # Append (DO NOT overwrite)
-    state["notes"].extend(notes)
+    for note in notes:
+        key = (note.get("subtask"), note.get("source"))
+        if key not in existing:
+            state["notes"].append(note)
+            existing.add(key)
 
     return state
-
