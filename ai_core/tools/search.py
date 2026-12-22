@@ -1,4 +1,4 @@
-"""Live web search adapter used by the research graph."""
+"""Public web search adapter used by the research graph."""
 import logging
 from urllib.parse import urlparse
 
@@ -7,50 +7,51 @@ from ddgs import DDGS
 logger = logging.getLogger(__name__)
 
 
-def search_web(query: str, max_results: int = 6) -> list[dict]:
-    """Search the public web and normalize results for the reader node.
+def _valid_http_url(url: str) -> bool:
+    parsed = urlparse(url or "")
+    return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
-    DDGS returns keys such as href and body. The rest of this application
-    uses one stable schema: title, url and snippet.
-    Search failures are logged and returned as an empty list so the graph can
-    retry once and then report that evidence was unavailable.
-    """
+
+def search_web(query: str, max_results: int = 6) -> list[dict]:
+    """Search the public web and normalize results to title/url/snippet."""
     query = (query or "").strip()
     if not query:
         return []
 
     try:
-        raw_results = DDGS(timeout=10).text(
-            query,
-            region="in-en",
-            safesearch="moderate",
-            max_results=max_results,
-            backend="auto",
-        )
+        with DDGS(timeout=10) as search_client:
+            raw_results = search_client.text(
+                query,
+                region="in-en",
+                safesearch="moderate",
+                max_results=max_results,
+            )
     except Exception:
         logger.exception("Web search failed for query: %s", query)
         return []
 
     normalized = []
     seen_urls = set()
-
     for item in raw_results or []:
-        url = (item.get("href") or item.get("url") or item.get("link") or "").strip()
-        title = (item.get("title") or "Untitled source").strip()
-        snippet = (
-            item.get("body")
-            or item.get("snippet")
-            or item.get("description")
+        url = (
+            item.get("href")
+            or item.get("url")
+            or item.get("link")
             or ""
         ).strip()
-
-        parsed = urlparse(url)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            continue
-        if url in seen_urls:
+        if not _valid_http_url(url) or url in seen_urls:
             continue
 
         seen_urls.add(url)
-        normalized.append({"title": title, "url": url, "snippet": snippet})
+        normalized.append({
+            "title": (item.get("title") or "Untitled source").strip(),
+            "url": url,
+            "snippet": (
+                item.get("body")
+                or item.get("snippet")
+                or item.get("description")
+                or ""
+            ).strip(),
+        })
 
     return normalized[:max_results]
