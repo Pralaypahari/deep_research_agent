@@ -1,5 +1,6 @@
-"""Source reader: turn search results into attributable evidence notes."""
+"""Source reader: turn search results and user links into attributable notes."""
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
 import httpx
@@ -11,10 +12,19 @@ PAGE_TIMEOUT_SECONDS = 6.0
 MAX_PAGE_CHARS = 2400
 
 
+def _valid_http_url(url: str) -> bool:
+    parsed = urlparse(url or "")
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        return False
+    host = parsed.hostname.lower()
+    if host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".localhost"):
+        return False
+    return True
+
+
 def _fetch_page_text(url: str) -> str:
     """Fetch a public HTML page and extract readable text."""
-    parsed = urlparse(url)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+    if not _valid_http_url(url):
         return ""
 
     try:
@@ -52,15 +62,51 @@ def _fetch_page_text(url: str) -> str:
         return ""
 
 
-def read_sources(results: list[dict], subtask: str, max_sources: int = 4) -> list[dict]:
-    """Convert search results into source-linked notes for one research subtask.
+def _make_note(result: dict, subtask: str) -> dict | None:
+    url = (
+        result.get("url")
+        or result.get("href")
+        or result.get("link")
+        or ""
+    ).strip()
+    if not _valid_http_url(url):
+        return None
 
-    Notes preserve the original URL and identify whether page text was
-    successfully retrieved. A search snippet is used only as a fallback.
+    title = (result.get("title") or "User-provided source").strip()
+    snippet = (
+        result.get("snippet")
+        or result.get("body")
+        or result.get("description")
+        or ""
+    ).strip()
+
+    page_text = _fetch_page_text(url)
+    retrieved_page = len(page_text) >= 80
+    evidence = page_text if retrieved_page else snippet
+    if len(evidence) < 40:
+        return None
+
+    return {
+        "subtask": subtask,
+        "title": title,
+        "evidence": evidence[:MAX_PAGE_CHARS],
+        "source": url,
+        "retrieved_page": retrieved_page,
+    }
+
+
+def read_sources(
+    results: list[dict],
+    subtask: str,
+    max_sources: int = 6,
+) -> list[dict]:
+    """Convert search results into source-linked evidence notes.
+
+    Page downloads are concurrent but bounded. If a page cannot be read, a
+    sufficiently informative search snippet is retained and labeled as such.
     """
-    notes = []
+    unique = []
     seen_urls = set()
-
     for result in results or []:
         url = (
             result.get("url")
@@ -68,38 +114,13 @@ def read_sources(results: list[dict], subtask: str, max_sources: int = 4) -> lis
             or result.get("link")
             or ""
         ).strip()
-        title = (result.get("title") or "Untitled source").strip()
-        snippet = (
-            result.get("snippet")
-            or result.get("body")
-            or result.get("description")
-            or ""
-        ).strip()
-
-        parsed = urlparse(url)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            continue
-        if url in seen_urls:
-            continue
-        seen_urls.add(url)
-
-        page_text = _fetch_page_text(url)
-        retrieved_page = len(page_text) >= 80
-        evidence = page_text if retrieved_page else snippet
-
-        if len(evidence) < 40:
-            continue
-
-        notes.append(
-            {
-                "subtask": subtask,
-                "title": title,
-                "evidence": evidence[:MAX_PAGE_CHARS],
-                "source": url,
-                "retrieved_page": retrieved_page,
-            }
-        )
-        if len(notes) >= max_sources:
+        if url and url not in seen_urls:
+            seen_urls.add(url)
+            unique.append(result)
+        if len(unique) >= max_sources:
             break
 
-    return notes
+    with ThreadPoolExecutor(max_workers=min(4, max(1, len(unique)))) as pool:
+        notes = list(pool.map(lambda item: _make_note(item, subtask), unique))
+
+    return [note for note in notes if note is not None]
