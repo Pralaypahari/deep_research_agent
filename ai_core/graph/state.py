@@ -1,18 +1,19 @@
-from typing import TypedDict, List, Dict
+from typing import TypedDict
+
 
 class ResearchState(TypedDict):
     query: str
 
-    # Planning
+    # Planning and control
     subtasks: list[str]
     completed: dict[str, bool]
     current_subtask: str | None
+    attempts: dict[str, int]
 
-    # Research
+    # Retrieval and evidence
     search_results: list[dict]
-    notes: list[dict]        # <-- short-term memory
+    notes: list[dict]
 
+    # Generated output and critic decision
     answers: dict[str, str]
-    # Critique
     critique: dict
-
