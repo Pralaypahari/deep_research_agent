@@ -67,7 +67,7 @@ Open `http://127.0.0.1:5500` in your browser. Keep the backend running in the fi
 ```bash
 curl -X POST http://127.0.0.1:8000/research/query \
   -H "Content-Type: application/json" \
-  -d "{"query":"Explain retrieval augmented generation","sources":[]}"
+  --data-raw '{"query":"Explain retrieval augmented generation","sources":[]}'
 ```
 
 The response contains the original query, one answer per planned subtask, a deduplicated list of source URLs, the subtasks, and completion status.
