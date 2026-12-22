@@ -7,7 +7,9 @@ def critic_node(state: ResearchState):
     verdict = critique(state)
     state["critique"] = verdict
 
-    if verdict["action"] in {"retry", "continue"}:
+    # Keep the current task unchanged for synthesis. Only a retry should
+    # immediately repeat the search for this same task.
+    if verdict["action"] == "retry":
         state["current_subtask"] = verdict["next_subtask"]
 
     return state
