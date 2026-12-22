@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -11,6 +12,7 @@ router = APIRouter()
 
 class ResearchRequest(BaseModel):
     query: str = Field(min_length=3, max_length=1000)
+    sources: list[str] = Field(default_factory=list, max_length=8)
 
 
 class SourceItem(BaseModel):
@@ -27,6 +29,30 @@ class ResearchResponse(BaseModel):
     completed: dict[str, bool]
 
 
+def validate_source_urls(urls: list[str]) -> list[str]:
+    """Reject malformed and local URLs before passing them to the reader."""
+    result = []
+    seen = set()
+    for raw_url in urls:
+        url = raw_url.strip()
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme not in {"http", "https"} or not host:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Invalid source URL: {raw_url}",
+            )
+        if host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".localhost"):
+            raise HTTPException(
+                status_code=422,
+                detail="Localhost URLs cannot be used as research sources.",
+            )
+        if url not in seen:
+            seen.add(url)
+            result.append(url)
+    return result
+
+
 @router.get("/")
 def research_root():
     """Health check for the research API."""
@@ -35,7 +61,7 @@ def research_root():
 
 @router.post("/query", response_model=ResearchResponse)
 def run_research(data: ResearchRequest):
-    """Run in a normal sync endpoint so blocking graph work uses a worker thread."""
+    """Run the research workflow in FastAPI's worker thread pool."""
     query = data.query.strip()
     if len(query) < 3:
         raise HTTPException(
@@ -43,8 +69,9 @@ def run_research(data: ResearchRequest):
             detail="Enter a query with at least 3 characters.",
         )
 
+    sources = validate_source_urls(data.sources)
     try:
-        return run_deep_research(query)
+        return run_deep_research(query, sources=sources)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
