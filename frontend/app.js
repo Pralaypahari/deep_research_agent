@@ -20,7 +20,7 @@ async function runResearch() {
 
   try {
     const sources = sourcesInput.value
-      .split(/\\r?\\n/)
+      .split(/\r?\n/)
       .map((url) => url.trim())
       .filter(Boolean);
 
