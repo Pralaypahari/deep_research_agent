@@ -3,14 +3,12 @@
   font-family: "Inter", Arial, sans-serif;
 }
 
-/* ===== Base ===== */
 body {
   margin: 0;
-  background: #0f172a; /* deep slate */
+  background: #0f172a;
   color: #e5e7eb;
 }
 
-/* ===== Header ===== */
 header {
   padding: 20px;
   background: linear-gradient(135deg, #1e293b, #0f172a);
@@ -20,7 +18,7 @@ header {
 header h1 {
   margin: 0;
   font-size: 26px;
-  color: #38bdf8; /* cyan accent */
+  color: #38bdf8;
 }
 
 header p {
@@ -30,24 +28,24 @@ header p {
   color: #cbd5f5;
 }
 
-/* ===== Layout ===== */
 .container {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.1fr);
   gap: 20px;
   padding: 20px;
+  max-width: 1500px;
+  margin: 0 auto;
 }
 
-/* ===== Panels ===== */
 .panel {
-  background: #020617; /* dark navy */
+  min-width: 0;
+  background: #020617;
   padding: 16px;
   border-radius: 10px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   border: 1px solid #1e293b;
 }
 
-/* ===== Textarea ===== */
 textarea {
   width: 100%;
   padding: 12px;
@@ -65,7 +63,6 @@ textarea:focus {
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
 }
 
-/* ===== Buttons ===== */
 button {
   padding: 10px 14px;
   border: none;
@@ -74,7 +71,7 @@ button {
   font-size: 14px;
   cursor: pointer;
   border-radius: 6px;
-  margin-right: 8px;
+  margin: 10px 8px 0 0;
   font-weight: 600;
 }
 
@@ -83,48 +80,31 @@ button.secondary {
   color: #e5e7eb;
 }
 
-button:hover {
-  opacity: 0.9;
-}
+button:hover { opacity: 0.9; }
+button:disabled { cursor: wait; opacity: 0.55; }
 
-/* ===== Status ===== */
 .status {
   font-size: 13px;
   margin-bottom: 10px;
   color: #94a3b8;
 }
 
-/* ===== Output ===== */
 .output {
   font-size: 14px;
   line-height: 1.7;
   color: #e5e7eb;
+  overflow-wrap: anywhere;
 }
 
-.output h3 {
-  margin-top: 20px;
-  color: #38bdf8;
-}
+.output h3 { margin-top: 20px; color: #38bdf8; }
+.output h4 { margin-top: 16px; color: #a5b4fc; }
+.output ul, .output ol { padding-left: 24px; }
+.output a { color: #7dd3fc; }
+.output li { margin: 6px 0; }
+.output .source-status { color: #94a3b8; font-size: 12px; }
+.output .error { color: #fca5a5; }
+.placeholder { color: #64748b; }
 
-.output h4 {
-  margin-top: 16px;
-  color: #a5b4fc;
+@media (max-width: 850px) {
+  .container { grid-template-columns: 1fr; padding: 12px; }
 }
-
-.output ul {
-  margin-left: 20px;
-}
-
-.output pre {
-  background: #020617;
-  padding: 12px;
-  border-radius: 8px;
-  overflow-x: auto;
-  border: 1px solid #1e293b;
-}
-
-/* ===== Placeholder Text ===== */
-.placeholder {
-  color: #64748b;
-}
-
