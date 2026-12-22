@@ -2,18 +2,19 @@ from ai_core.agents.critic import critique
 
 
 def test_critic_retries_when_evidence_is_insufficient():
+    task = "How the system works"
     state = {
-        "current_subtask": "How the system works",
-        "notes": [{"subtask": "How the system works", "source": "https://a.example"}],
-        "attempts": {"How the system works": 1},
-        "completed": {"How the system works": False},
+        "current_subtask": task,
+        "notes": [{"subtask": task, "source": "https://a.example"}],
+        "attempts": {task: 1},
+        "completed": {task: False},
     }
 
     verdict = critique(state)
 
     assert verdict["action"] == "retry"
-    assert verdict["next_subtask"] == "How the system works"
-    assert state["completed"]["How the system works"] is False
+    assert verdict["next_subtask"] == task
+    assert state["completed"][task] is False
 
 
 def test_critic_advances_after_retry_limit():
@@ -36,7 +37,10 @@ def test_critic_accepts_when_all_subtasks_are_done():
     task = "Final task"
     state = {
         "current_subtask": task,
-        "notes": [{"subtask": task, "source": "https://a.example"}],
+        "notes": [
+            {"subtask": task, "source": "https://a.example"},
+            {"subtask": task, "source": "https://b.example"},
+        ],
         "attempts": {task: 1},
         "completed": {task: False},
     }
