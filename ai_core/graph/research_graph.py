@@ -25,23 +25,22 @@ def build_research_graph():
     graph.add_edge("search", "read")
     graph.add_edge("read", "critic")
 
-    # Critique runs before synthesis. A weak evidence set gets one more search.
+    # Critique runs before synthesis. Weak evidence gets one bounded retry.
+    # Both continue and accept must pass through synthesis before advancing.
     graph.add_conditional_edges(
         "critic",
         should_retry,
         {
             "retry": "search",
             "continue": "synthesis",
+            "accept": "synthesis",
         },
     )
     graph.add_edge("synthesis", "advance")
     graph.add_conditional_edges(
         "advance",
         route_after_advance,
-        {
-            "search": "search",
-            "done": END,
-        },
+        {"search": "search", "done": END},
     )
 
     return graph.compile()
