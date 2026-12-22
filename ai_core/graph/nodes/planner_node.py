@@ -9,6 +9,7 @@ def planner_node(state: ResearchState):
     state["completed"] = {task: False for task in subtasks}
     state["current_subtask"] = subtasks[0] if subtasks else None
     state["attempts"] = {task: 0 for task in subtasks}
+    state["provided_sources"] = state.get("provided_sources", [])
     state["search_results"] = []
     state["notes"] = []
     state["answers"] = {}
