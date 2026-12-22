@@ -1,4 +1,5 @@
 const queryInput = document.getElementById("queryInput");
+const sourcesInput = document.getElementById("sourcesInput");
 const output = document.getElementById("output");
 const statusEl = document.getElementById("status");
 const researchBtn = document.getElementById("researchBtn");
@@ -18,10 +19,15 @@ async function runResearch() {
   output.replaceChildren();
 
   try {
+    const sources = sourcesInput.value
+      .split(/\\r?\\n/)
+      .map((url) => url.trim())
+      .filter(Boolean);
+
     const response = await fetch("http://127.0.0.1:8000/research/query", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query })
+      body: JSON.stringify({ query, sources })
     });
 
     const data = await response.json().catch(() => ({}));
@@ -45,6 +51,7 @@ async function runResearch() {
 
 document.getElementById("clearBtn").addEventListener("click", () => {
   queryInput.value = "";
+  sourcesInput.value = "";
   output.innerHTML = '<p class="placeholder">Results will appear here…</p>';
   statusEl.textContent = "Idle";
 });
