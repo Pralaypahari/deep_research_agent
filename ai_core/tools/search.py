@@ -1,15 +1,11 @@
 """Public web search adapter used by the research graph."""
 import logging
-from urllib.parse import urlparse
 
 from ddgs import DDGS
 
+from ai_core.tools.url_validation import is_public_http_url
+
 logger = logging.getLogger(__name__)
-
-
-def _valid_http_url(url: str) -> bool:
-    parsed = urlparse(url or "")
-    return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
 
 def search_web(query: str, max_results: int = 6) -> list[dict]:
@@ -39,7 +35,7 @@ def search_web(query: str, max_results: int = 6) -> list[dict]:
             or item.get("link")
             or ""
         ).strip()
-        if not _valid_http_url(url) or url in seen_urls:
+        if not is_public_http_url(url) or url in seen_urls:
             continue
 
         seen_urls.add(url)
