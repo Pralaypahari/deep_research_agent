@@ -1,10 +1,10 @@
 import logging
-from urllib.parse import urlparse
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ai_core.service import run_deep_research
+from ai_core.tools.url_validation import is_public_http_url
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -30,22 +30,15 @@ class ResearchResponse(BaseModel):
 
 
 def validate_source_urls(urls: list[str]) -> list[str]:
-    """Reject malformed and local URLs before passing them to the reader."""
+    """Reject malformed or non-public URLs before passing them to the reader."""
     result = []
     seen = set()
-    for raw_url in urls:
-        url = raw_url.strip()
-        parsed = urlparse(url)
-        host = (parsed.hostname or "").lower()
-        if parsed.scheme not in {"http", "https"} or not host:
+    for url in urls:
+        url = url.strip()
+        if not is_public_http_url(url):
             raise HTTPException(
                 status_code=422,
-                detail=f"Invalid source URL: {raw_url}",
-            )
-        if host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".localhost"):
-            raise HTTPException(
-                status_code=422,
-                detail="Localhost URLs cannot be used as research sources.",
+                detail=f"Invalid or non-public source URL: {url}",
             )
         if url not in seen:
             seen.add(url)
