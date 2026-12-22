@@ -18,7 +18,10 @@ def test_critic_keeps_current_task_stable_when_advancing():
     current = "Current task"
     state = {
         "current_subtask": current,
-        "notes": [{"subtask": current, "source": "https://source.example"}],
+        "notes": [
+            {"subtask": current, "source": "https://source-a.example"},
+            {"subtask": current, "source": "https://source-b.example"},
+        ],
         "attempts": {current: 1},
         "completed": {current: False, "Next task": False},
     }
