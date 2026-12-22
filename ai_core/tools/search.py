@@ -19,20 +19,20 @@ def search_web(query: str, max_results: int = 6) -> list[dict]:
         return []
 
     try:
-        with DDGS(timeout=10) as search_client:
-            raw_results = search_client.text(
-                query,
-                region="in-en",
-                safesearch="moderate",
-                max_results=max_results,
-            )
+        results = DDGS(timeout=10).text(
+            query,
+            region="in-en",
+            safesearch="moderate",
+            max_results=max_results,
+            backend="auto",
+        )
     except Exception:
         logger.exception("Web search failed for query: %s", query)
         return []
 
     normalized = []
     seen_urls = set()
-    for item in raw_results or []:
+    for item in results or []:
         url = (
             item.get("href")
             or item.get("url")
