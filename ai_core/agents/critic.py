@@ -1,34 +1,44 @@
-from typing import Dict
+"""Evidence-aware critic for the research workflow."""
 
-# Minimum number of notes required to accept a subtask
 MIN_NOTES = 2
+MAX_SEARCH_ATTEMPTS = 2
+
 
 def critique(state: dict) -> dict:
-    """
-    DEV MODE:
-    Always accept so the graph can terminate.
-    """
+    """Decide whether a subtask needs another search or can be closed."""
+    current = state.get("current_subtask")
+    if not current:
+        return {"action": "accept", "reason": "No pending subtask"}
 
-    current = state["current_subtask"]
+    notes = [
+        note for note in state.get("notes", [])
+        if note.get("subtask") == current and note.get("source")
+    ]
+    attempts = state.get("attempts", {}).get(current, 0)
 
-    # Mark subtask complete
-    state["completed"][current] = True
+    if len(notes) < MIN_NOTES and attempts < MAX_SEARCH_ATTEMPTS:
+        return {
+            "action": "retry",
+            "reason": (
+                f"Only {len(notes)} usable source note(s) were collected; "
+                "perform one more search."
+            ),
+            "next_subtask": current,
+        }
 
-    # Find remaining subtasks
+    state.setdefault("completed", {})[current] = True
     remaining = [
-        t for t, done in state["completed"].items()
-        if not done
+        task for task, done in state.get("completed", {}).items() if not done
     ]
 
     if remaining:
         return {
-            "action": "retry",
-            "reason": "Move to next subtask",
-            "next_subtask": remaining[0]
+            "action": "continue",
+            "reason": "Current subtask reviewed; move to the next subtask.",
+            "next_subtask": remaining[0],
         }
 
     return {
         "action": "accept",
-        "reason": "All subtasks completed"
+        "reason": "All planned subtasks have been reviewed.",
     }
-
