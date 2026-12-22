@@ -1,16 +1,25 @@
 from ai_core.graph.state import ResearchState
 from ai_core.agents.llm_brain import synthesize_answer
-from ai_core.llm import get_llm
+
 
 def synthesizer_node(state: ResearchState):
-    llm = get_llm()
-
     subtask = state["current_subtask"]
-    answer = synthesize_answer(
-        subtask=subtask,
-        notes=state["notes"],
-        llm=llm
-    )
+    notes = [
+        note for note in state.get("notes", [])
+        if note.get("subtask") == subtask
+    ]
 
-    state["answers"][subtask] = answer
+    # Avoid creating an LLM client when there is no retrieved evidence.
+    if not notes:
+        answer = synthesize_answer(subtask=subtask, notes=[], llm=None)
+    else:
+        from ai_core.llm import get_llm
+
+        answer = synthesize_answer(
+            subtask=subtask,
+            notes=notes,
+            llm=get_llm(),
+        )
+
+    state.setdefault("answers", {})[subtask] = answer
     return state
